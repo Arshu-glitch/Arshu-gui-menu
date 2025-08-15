@@ -1,0 +1,652 @@
+--// GUI Menu Template by ChatGPT
+--// Features: Draggable arrow button to open/close, expandable sections with placeholders
+--// Put this in a LocalScript
+
+-- Services
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "CustomMenu"
+screenGui.Parent = playerGui
+screenGui.ResetOnSpawn = false
+
+-- Arrow Button
+local arrowButton = Instance.new("TextButton")
+arrowButton.Size = UDim2.new(0, 40, 0, 40)
+arrowButton.Position = UDim2.new(0, 10, 0.5, -20)
+arrowButton.Text = "→"
+arrowButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+arrowButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+arrowButton.Parent = screenGui
+arrowButton.Active = true
+arrowButton.Draggable = true
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 250, 0, 300)
+mainFrame.Position = UDim2.new(0, 60, 0.5, -150)
+mainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+mainFrame.Visible = false
+mainFrame.Parent = screenGui
+
+-- Title
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, 0, 0, 40)
+titleLabel.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.Text = "Custom GUI Menu"
+titleLabel.Parent = mainFrame
+
+-- Scrolling Frame for sections
+local scrollFrame = Instance.new("ScrollingFrame")
+scrollFrame.Size = UDim2.new(1, 0, 1, -40)
+scrollFrame.Position = UDim2.new(0, 0, 0, 40)
+scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 600)
+scrollFrame.ScrollBarThickness = 5
+scrollFrame.Parent = mainFrame
+
+-- Function to create sections
+local function createSection(name, placeholder)
+    local sectionButton = Instance.new("TextButton")
+    sectionButton.Size = UDim2.new(1, -10, 0, 30)
+    sectionButton.Position = UDim2.new(0, 5, 0, scrollFrame:GetChildren() and #scrollFrame:GetChildren() * 35 or 0)
+    sectionButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    sectionButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    sectionButton.Text = name
+    sectionButton.Parent = scrollFrame
+
+    local sectionFrame = Instance.new("Frame")
+    sectionFrame.Size = UDim2.new(1, -10, 0, 60)
+    sectionFrame.Position = UDim2.new(0, 5, 0, sectionButton.Position.Y.Offset + 35)
+    sectionFrame.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+    sectionFrame.Visible = false
+    sectionFrame.Parent = scrollFrame
+
+    local sectionLabel = Instance.new("TextLabel")
+    sectionLabel.Size = UDim2.new(1, -10, 1, -10)
+    sectionLabel.Position = UDim2.new(0, 5, 0, 5)
+    sectionLabel.BackgroundTransparency = 1
+    sectionLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    sectionLabel.TextWrapped = true
+    sectionLabel.Text = placeholder
+    sectionLabel.Parent = sectionFrame
+
+    sectionButton.MouseButton1Click:Connect(function()
+        sectionFrame.Visible = not sectionFrame.Visible
+    end)
+end
+
+-- Create Introduction
+createSection("Introduction", "yo im arshu,this is under test")
+
+-- Create Other Sections
+createSection("ESP", "loadstring(game:HttpGet("https://raw.githubusercontent.com/Mautiku/ehh/main/Hight%20light%20esp%20and%20more.txt",true))()")
+createSection("Aimlock", "local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Camera = workspace.CurrentCamera
+
+local aimlockEnabled = false
+local autoNextEnabled = false
+local targetPlayer = nil
+local trackedPlayers = {}
+
+-- Create GUI in PlayerGui with ResetOnSpawn = false to persist through respawns
+local aimlockGui = Instance.new("ScreenGui")
+aimlockGui.Name = "AimlockGui"
+aimlockGui.ResetOnSpawn = false
+aimlockGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local toggleButton = Instance.new("TextButton", aimlockGui)
+local nextButton = Instance.new("TextButton", aimlockGui)
+local autoNextButton = Instance.new("TextButton", aimlockGui)
+local blacklistButton = Instance.new("TextButton", aimlockGui)
+
+-- Blacklist system - now supports multiple players and persists through respawns
+local blacklistedPlayers = {}
+local blacklistTags = {} -- Store blacklist tags
+
+-- Blacklist button hold variables
+local blacklistButtonHoldStart = nil
+local isHoldingBlacklistButton = false
+
+-- Distance settings
+local AIMLOCK_INITIAL_RANGE = 200
+local AIMLOCK_MAX_RANGE = 300 -- Changed from 250 to 300
+local AUTO_NEXT_RANGE = 100
+local NEXT_BUTTON_RANGE = 200
+
+-- Blacklist GUI (moved to new position)
+blacklistButton.Size = UDim2.new(0, 75, 0, 25)
+blacklistButton.Position = UDim2.new(0.52, 98, 0.52, 42)
+blacklistButton.Text = "whitelist"
+blacklistButton.Visible = true -- Always visible
+
+-- Aimlock button - back to original position
+toggleButton.Size = UDim2.new(0, 75, 0, 35)
+toggleButton.Position = UDim2.new(0, 400, 0, 10) -- Back to original position
+toggleButton.Text = "Aimlock: Off"
+
+nextButton.Size = UDim2.new(0, 50, 0, 25)
+nextButton.Position = UDim2.new(1, -120, 0, 20)
+nextButton.Text = "Next"
+nextButton.Visible = false
+
+-- Auto Next GUI
+autoNextButton.Size = UDim2.new(0, 75, 0, 25)
+autoNextButton.Position = UDim2.new(1, -133, 0, 50)
+autoNextButton.Text = "Auto Next: Off"
+autoNextButton.Visible = false
+
+-- Damage detection system variables
+local lastDamageTime = 0
+local damageDetectionCooldown = 50 -- 50 second cooldown
+local targetTag = nil
+
+-- Target death monitoring
+local targetDeathConnection = nil
+
+-- Function to create blacklist tag for a player
+local function createBlacklistTag(player)
+    if blacklistTags[player] then
+        blacklistTags[player]:Destroy()
+    end
+    
+    if not player or not player.Character or not player.Character:FindFirstChild("Head") then
+        return
+    end
+    
+    local tag = Instance.new("BillboardGui")
+    tag.Adornee = player.Character.Head
+    tag.Size = UDim2.new(0, 100, 0, 50)
+    tag.StudsOffset = Vector3.new(0, 3, 0)
+    tag.AlwaysOnTop = true
+
+    local label = Instance.new("TextLabel", tag)
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.Text = "•"
+    label.TextColor3 = Color3.new(0, 1, 0) -- Green for blacklisted players
+    label.TextSize = 24
+    label.BackgroundTransparency = 1
+
+    tag.Parent = player.Character.Head
+    blacklistTags[player] = tag
+end
+
+-- Function to remove blacklist tag for a player
+local function removeBlacklistTag(player)
+    if blacklistTags[player] then
+        blacklistTags[player]:Destroy()
+        blacklistTags[player] = nil
+    end
+end
+
+-- Function to update blacklist tag when player respawns
+local function updateBlacklistTagOnRespawn(player)
+    if isPlayerBlacklisted(player) then
+        -- Wait a bit for character to fully load
+        wait(1)
+        createBlacklistTag(player)
+    end
+end
+
+-- Function to check if player is blacklisted
+local function isPlayerBlacklisted(player)
+    return blacklistedPlayers[player] == true
+end
+
+-- Function to add player to blacklist
+local function addToBlacklist(player)
+    blacklistedPlayers[player] = true
+    createBlacklistTag(player)
+    print("Added to blacklist: " .. player.Name)
+    
+    -- If aimlock is currently tracking this player, turn off aimlock
+    if aimlockEnabled and targetPlayer == player then
+        aimlockEnabled = false
+        autoNextEnabled = false
+        toggleButton.Text = "Aimlock: Off"
+        autoNextButton.Text = "Auto Next: Off"
+        nextButton.Visible = false
+        autoNextButton.Visible = false
+        targetPlayer = nil
+        trackedPlayers = {}
+        if targetTag then
+            targetTag:Destroy()
+            targetTag = nil
+        end
+        if targetDeathConnection then
+            targetDeathConnection:Disconnect()
+            targetDeathConnection = nil
+        end
+        print("Aimlock disabled - target was blacklisted")
+    end
+end
+
+-- Function to remove player from blacklist
+local function removeFromBlacklist(player)
+    blacklistedPlayers[player] = nil
+    removeBlacklistTag(player)
+    print("Removed from blacklist: " .. player.Name)
+end
+
+-- Function to find player by name (partial matching)
+local function findPlayerByName(name)
+    local lowerName = string.lower(name)
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            local playerName = string.lower(player.Name)
+            local displayName = string.lower(player.DisplayName)
+            -- Check if the name matches the start of either Name or DisplayName
+            if string.sub(playerName, 1, #lowerName) == lowerName or 
+               string.sub(displayName, 1, #lowerName) == lowerName or
+               playerName == lowerName or displayName == lowerName then
+                return player
+            end
+        end
+    end
+    return nil
+end
+
+-- Function to clear blacklist
+local function clearBlacklist(targetPlayerName)
+    if targetPlayerName then
+        -- Clear specific player from blacklist
+        local foundPlayer = findPlayerByName(targetPlayerName)
+        if foundPlayer then
+            removeFromBlacklist(foundPlayer)
+        else
+            print("Player not found: " .. targetPlayerName)
+        end
+    else
+        -- Clear all blacklisted players
+        for player, tag in pairs(blacklistTags) do
+            if tag then
+                tag:Destroy()
+            end
+        end
+        
+        blacklistedPlayers = {}
+        blacklistTags = {}
+        print("Blacklist cleared")
+    end
+end
+
+-- Function to clean message from tags and filters
+local function cleanMessage(message)
+    -- Remove common Roblox tags like hashtags
+    local cleaned = string.gsub(message, "#", "")
+    
+    -- Remove extra spaces
+    cleaned = string.gsub(cleaned, "%s+", " ")
+    
+    -- Trim whitespace
+    cleaned = string.match(cleaned, "^%s*(.-)%s*$") or cleaned
+    
+    return cleaned
+end
+
+-- Enhanced chat monitoring with FIXED command system
+local function onPlayerChatted(player, message)
+    if player == LocalPlayer then
+        local cleanedMessage = cleanMessage(message)
+        local lowerMessage = string.lower(cleanedMessage)
+        
+        -- Parse command and arguments
+        local words = {}
+        for word in string.gmatch(cleanedMessage, "%S+") do
+            table.insert(words, word)
+        end
+        
+        if #words == 0 then return end
+        
+        local command = string.lower(words[1])
+        local argument = words[2] and cleanMessage(words[2]) or nil
+        
+        -- Handle clear command - removes from blacklist entirely
+        if command == "clear" then
+            clearBlacklist(argument)
+            return
+        end
+        
+        -- Handle regular blacklisting with "-" prefix
+        if string.sub(cleanedMessage, 1, 1) == "-" then
+            local commandWithPrefix = string.sub(cleanedMessage, 2) -- Remove the "-" prefix
+            local cleanedCommand = cleanMessage(commandWithPrefix)
+            
+            -- Try to find a player with the given name
+            local foundPlayer = findPlayerByName(cleanedCommand)
+            if foundPlayer then
+                addToBlacklist(foundPlayer)
+            end
+        end
+    end
+end
+
+-- Connect to StarterGui for better chat detection
+local StarterGui = game:GetService("StarterGui")
+
+-- Function to monitor all chat types
+local function setupChatMonitoring()
+    -- Method 1: Direct player chatted events
+    local function connectPlayerChat(player)
+        if player.Chatted then
+            player.Chatted:Connect(function(message)
+                onPlayerChatted(player, message)
+            end)
+        end
+    end
+    
+    -- Connect for existing players
+    for _, player in pairs(Players:GetPlayers()) do
+        connectPlayerChat(player)
+    end
+    
+    -- Connect for new players
+    Players.PlayerAdded:Connect(connectPlayerChat)
+    
+    -- Method 2: Try to hook into chat service for team chat
+    pcall(function()
+        local TextChatService = game:GetService("TextChatService")
+        if TextChatService then
+            TextChatService.MessageReceived:Connect(function(message)
+                if message.TextSource and message.TextSource.UserId == LocalPlayer.UserId then
+                    onPlayerChatted(LocalPlayer, message.Text)
+                end
+            end)
+        end
+    end)
+    
+    -- Method 3: Monitor UserInputService for chat input
+    pcall(function()
+        local chatConnection
+        UserInputService.InputBegan:Connect(function(input, gameProcessed)
+            if input.KeyCode == Enum.KeyCode.Slash or input.KeyCode == Enum.KeyCode.Return then
+                -- Player might be opening chat
+                if chatConnection then
+                    chatConnection:Disconnect()
+                end
+                
+                -- Monitor for the next few seconds for any chat activity
+                local startTime = tick()
+                chatConnection = RunService.Heartbeat:Connect(function()
+                    if tick() - startTime > 5 then -- Stop monitoring after 5 seconds
+                        chatConnection:Disconnect()
+                        chatConnection = nil
+                    end
+                end)
+            end
+        end)
+    end)
+    
+    -- Method 4: Hook into chat GUI if available
+    spawn(function()
+        wait(5) -- Wait for chat to load
+        pcall(function()
+            local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+            local Chat = PlayerGui:FindFirstChild("Chat")
+            if Chat then
+                -- Try to find chat input
+                local function findChatInput(parent)
+                    for _, child in pairs(parent:GetDescendants()) do
+                        if child:IsA("TextBox") and (string.find(string.lower(child.Name), "chat") or string.find(string.lower(child.Name), "input")) then
+                            child.FocusLost:Connect(function(enterPressed)
+                                if enterPressed and child.Text ~= "" then
+                                    onPlayerChatted(LocalPlayer, child.Text)
+                                end
+                            end)
+                        end
+                    end
+                end
+                
+                findChatInput(Chat)
+                
+                -- Monitor for new chat elements
+                Chat.DescendantAdded:Connect(function(descendant)
+                    if descendant:IsA("TextBox") then
+                        wait(0.1)
+                        if string.find(string.lower(descendant.Name), "chat") or string.find(string.lower(descendant.Name), "input") then
+                            descendant.FocusLost:Connect(function(enterPressed)
+                                if enterPressed and descendant.Text ~= "" then
+                                    onPlayerChatted(LocalPlayer, descendant.Text)
+                                end
+                            end)
+                        end
+                    end
+                end)
+            end
+        end)
+    end)
+end
+
+-- Initialize chat monitoring
+setupChatMonitoring()
+
+-- Wall detection function
+local function isPlayerBehindWall(player)
+    if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        return true
+    end
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then
+        return true
+    end
+    
+    local origin = LocalPlayer.Character.HumanoidRootPart.Position
+    local target = player.Character.HumanoidRootPart.Position
+    local direction = (target - origin).Unit * (target - origin).Magnitude
+    
+    local raycastParams = RaycastParams.new()
+    raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+    raycastParams.FilterDescendantsInstances = {LocalPlayer.Character, player.Character}
+    
+    local raycastResult = workspace:Raycast(origin, direction, raycastParams)
+    
+    return raycastResult ~= nil
+end
+
+-- Distance check function
+local function getDistanceToPlayer(player)
+    if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        return math.huge
+    end
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then
+        return math.huge
+    end
+    
+    return (LocalPlayer.Character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Magnitude
+end
+
+-- Check if current target is too far and disable aimlock
+local function checkTargetDistance()
+    if aimlockEnabled and targetPlayer then
+        local distance = getDistanceToPlayer(targetPlayer)
+        if distance > AIMLOCK_MAX_RANGE then
+            -- Target is too far, disable aimlock but keep GUI accessible
+            aimlockEnabled = false
+            targetPlayer = nil
+            trackedPlayers = {} -- Clear tracked players
+            toggleButton.Text = "Aimlock: Off"
+            nextButton.Visible = false
+            autoNextButton.Visible = false
+            autoNextEnabled = false
+            autoNextButton.Text = "Auto Next: Off"
+            if targetTag then
+                targetTag:Destroy()
+                targetTag = nil
+            end
+            if targetDeathConnection then
+                targetDeathConnection:Disconnect()
+                targetDeathConnection = nil
+            end
+        end
+    end
+end
+
+function getNearestPlayer(excludePlayers, targetingMode)
+    local nearestPlayer = nil
+    local nearestDistance = math.huge
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and not excludePlayers[player] and not isPlayerBlacklisted(player) then
+            local humanoid = player.Character:FindFirstChild("Humanoid")
+            if humanoid and humanoid.Health / humanoid.MaxHealth >= 0.15 then
+                local distance = getDistanceToPlayer(player)
+                
+                -- Apply different rules based on targeting mode
+                if targetingMode == "aimlock_initial" then
+                    -- Aimlock initial targeting: 200 range, no wall check
+                    if distance > AIMLOCK_INITIAL_RANGE then
+                        continue
+                    end
+                elseif targetingMode == "auto_next" then
+                    -- Auto next: 100 range, wall check, BUT ignore walls if closest and within 15 distance
+                    if distance > AUTO_NEXT_RANGE then
+                        continue
+                    end
+                    -- Check if player is behind wall
+                    if isPlayerBehindWall(player) then
+                        -- Only allow through walls if they are within 15 distance
+                        if distance > 15 then
+                            continue
+                        end
+                    end
+                elseif targetingMode == "next_button" then
+                    -- Next button: 200 range, wall check
+                    if distance > NEXT_BUTTON_RANGE then
+                        continue
+                    end
+                    if isPlayerBehindWall(player) then
+                        continue
+                    end
+                else
+                    -- Default behavior (no restrictions)
+                end
+                
+                if distance < nearestDistance then
+                    nearestDistance = distance
+                    nearestPlayer = player
+                end
+            end
+        end
+    end
+
+    return nearestPlayer
+end
+
+local function createTargetTag(player)
+    if targetTag then
+        targetTag:Destroy()
+    end
+    
+    if not player or not player.Character or not player.Character:FindFirstChild("Head") then
+        return
+    end
+    
+    targetTag = Instance.new("BillboardGui")
+    targetTag.Adornee = player.Character.Head
+    targetTag.Size = UDim2.new(0, 100, 0, 50)
+    targetTag.StudsOffset = Vector3.new(0, 3, 0)
+    targetTag.AlwaysOnTop = true
+
+    local label = Instance.new("TextLabel", targetTag)
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.Text = "•"
+    label.TextColor3 = Color3.new(1, 0, 0) -- Red for aimlock target
+    label.TextSize = 24
+    label.BackgroundTransparency = 1
+
+    targetTag.Parent = player.Character.Head
+end
+
+-- Function to switch to next target
+local function switchToNextTarget()
+    if not aimlockEnabled or not autoNextEnabled then
+        return
+    end
+    
+    -- Switch to next target using auto next rules
+    local newTarget = getNearestPlayer(trackedPlayers, "auto_next")
+    if newTarget then
+        targetPlayer = newTarget
+        trackedPlayers[targetPlayer] = true
+        createTargetTag(targetPlayer)
+        setupTargetMonitoring(targetPlayer) -- Setup monitoring for new target
+    else
+        -- No valid untracked targets found, reset and get nearest
+        trackedPlayers = {}
+        targetPlayer = getNearestPlayer({}, "auto_next")
+        if targetPlayer then
+            trackedPlayers[targetPlayer] = true
+            createTargetTag(targetPlayer)
+            setupTargetMonitoring(targetPlayer) -- Setup monitoring for new target
+        else
+            -- MODIFIED: Turn off and on again instead of just turning off
+            aimlockEnabled = false
+            autoNextEnabled = false
+            toggleButton.Text = "Aimlock: Off"
+            autoNextButton.Text = "Auto Next: Off"
+            nextButton.Visible = false
+            autoNextButton.Visible = false
+            targetPlayer = nil
+            trackedPlayers = {}
+            if targetTag then
+                targetTag:Destroy()
+                targetTag = nil
+            end
+            if targetDeathConnection then
+                targetDeathConnection:Disconnect()
+                targetDeathConnection = nil
+            end
+            
+            -- Wait a brief moment then try to turn back on
+            wait(0.1)
+            
+            -- Try to find a new target for aimlock
+            local newTarget = getNearestPlayer({}, "aimlock_initial")
+            if newTarget then
+                -- Turn aimlock back on
+                aimlockEnabled = true
+                autoNextEnabled = true
+                toggleButton.Text = "Aimlock: On"
+                autoNextButton.Text = "Auto Next: On"
+                nextButton.Visible = true
+                autoNextButton.Visible = true
+                targetPlayer = newTarget
+                trackedPlayers = {[newTarget] = true}
+                createTargetTag(targetPlayer)
+                setupTargetMonitoring(targetPlayer)
+                print("Aimlock reactivated with new target")
+            else
+                -- No targets available for aimlock either, leave it off
+                print("No valid targets found, aimlock remains off")
+            end
+        end
+    end
+end
+
+-- Function to setup target monitoring for death and low health
+local function setupTargetMonitoring(player)
+    -- Disconnect previous connection
+    if targetDeathConnection then
+        targetDeathConnection:Disconnect()
+        targetDeathConnection = nil
+    end
+    
+    if not player or not player.Character then
+        return
+    end
+    
+    local humanoid = player.Character:Find")
+createSection("Dash", "loadstring(game:HttpGet('https://raw.githubusercontent.com/Mautiku/ehh/main/FE%20DASH.txt'))()")
+createSection("Invisible Tool", "loadstring(game:HttpGet("https://raw.githubusercontent.com/Mautiku/ehh/main/invisible%20tool.txt",true))()")
+
+-- Toggle menu visibility
+arrowButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+    arrowButton.Text = mainFrame.Visible and "←" or "→"
+end)
